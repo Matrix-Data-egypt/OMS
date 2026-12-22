@@ -1,2 +1,114 @@
-import 'dotenv/config';import express from'express';import cors from'cors';import helmet from'helmet';import bcrypt from'bcryptjs';import jwt from'jsonwebtoken';import multer from'multer';import{createClient}from'@supabase/supabase-js';import{PrismaClient}from'@prisma/client';import{z}from'zod';
-const app=express(),db=new PrismaClient(),port=Number(process.env.PORT||5000),secret=process.env.JWT_SECRET;if(!secret||secret.length<32)throw Error('JWT_SECRET must be at least 32 characters');const origins=(process.env.CORS_ORIGINS||'http://localhost:5173,http://localhost:5174').split(',').map(x=>x.trim());app.use(helmet());app.use(cors({origin(origin,cb){if(!origin||origins.includes('*')||origins.includes(origin))return cb(null,true);cb(new Error('Origin not allowed by CORS'))},credentials:true}));app.use(express.json({limit:'2mb'}));const auth=(req,res,next)=>{try{const t=req.headers.authorization?.replace(/^Bearer\\s+/,'');if(!t)return res.status(401).json({message:'Authentication required'});req.admin=jwt.verify(t,secret);next()}catch{return res.status(401).json({message:'Invalid or expired session'})}};const upload=multer({storage:multer.memoryStorage(),limits:{fileSize:100*1024*1024},fileFilter(_r,f,cb){const ok=/^(image\\/(jpeg|png|webp|gif)|video\\/(mp4|webm|quicktime))$/.test(f.mimetype);cb(ok?null:new Error('Unsupported media type'),ok)}});const storage=process.env.SUPABASE_URL&&process.env.SUPABASE_SERVICE_ROLE_KEY?createClient(process.env.SUPABASE_URL,process.env.SUPABASE_SERVICE_ROLE_KEY).storage:null;const router=express.Router();router.get('/health',(_q,s)=>s.json({ok:true,service:'OMS API',version:'v1'}));router.post('/auth/login',async(q,s)=>{const p=z.object({email:z.string().email(),password:z.string().min(1)}).safeParse(q.body);if(!p.success)return s.status(400).json({message:'Valid email and password are required'});const user=await db.adminUser.findUnique({where:{email:p.data.email.toLowerCase()}});if(!user||!await bcrypt.compare(p.data.password,user.passwordHash))return s.status(401).json({message:'Incorrect email or password'});s.json({token:jwt.sign({sub:user.id,email:user.email},secret,{expiresIn:'8h'}),user:{name:user.name,email:user.email}})});router.get('/content/:key',async(q,s)=>{const item=await db.siteContent.findUnique({where:{key:q.params.key}});s.json({data:item?.data??null})});router.put('/content/:key',auth,async(q,s)=>{const p=z.object({data:z.unknown()}).safeParse(q.body);if(!p.success)return s.status(400).json({message:'Invalid payload'});const item=await db.siteContent.upsert({where:{key:q.params.key},create:{key:q.params.key,data:p.data.data},update:{data:p.data.data}});s.json({data:item.data,updatedAt:item.updatedAt})});router.post('/projects',async(q,s)=>{const p=z.object({name:z.string().min(2).max(120),email:z.string().email(),company:z.string().max(160).optional(),service:z.string().max(120).optional(),message:z.string().min(10).max(5000)}).safeParse(q.body);if(!p.success)return s.status(400).json({message:'Please complete all required fields'});const item=await db.projectRequest.create({data:p.data});s.status(201).json({ok:true,id:item.id})});router.get('/projects',auth,async(_q,s)=>s.json({data:await db.projectRequest.findMany({orderBy:{createdAt:'desc'}})}));router.patch('/projects/:id/status',auth,async(q,s)=>{const p=z.object({status:z.enum(['NEW','IN_PROGRESS','COMPLETED','ARCHIVED'])}).safeParse(q.body);if(!p.success)return s.status(400).json({message:'Invalid status'});const item=await db.projectRequest.update({where:{id:q.params.id},data:{status:p.data.status}});s.json({data:item})});router.post('/media/upload',auth,upload.single('file'),async(q,s)=>{if(!storage)return s.status(503).json({message:'Storage is not configured on the API'});if(!q.file)return s.status(400).json({message:'Choose a file'});const bucket=process.env.SUPABASE_STORAGE_BUCKET||'oms-media',name=q.file.originalname.replace(/[^a-zA-Z0-9._-]/g,'-'),path=Date.now()+'-'+name;const{error}=await storage.from(bucket).upload(path,q.file.buffer,{contentType:q.file.mimetype,upsert:false});if(error)return s.status(500).json({message:error.message});const{data}=storage.from(bucket).getPublicUrl(path);s.status(201).json({url:data.publicUrl,name:q.file.originalname,mimeType:q.file.mimetype,size:q.file.size})});app.use('/api/v1',router);app.use((err,q,s,_n)=>{console.error(err);s.status(400).json({message:err.message||'Request failed'})});app.listen(port,()=>console.log('OMS API listening on '+port));
+import 'dotenv/config';
+import express from 'express';
+import cors from 'cors';
+import helmet from 'helmet';
+import bcrypt from 'bcryptjs';
+import jwt from 'jsonwebtoken';
+import multer from 'multer';
+import { createClient } from '@supabase/supabase-js';
+import { PrismaClient } from '@prisma/client';
+import { z } from 'zod';
+
+const app = express();
+const db = new PrismaClient();
+const port = Number(process.env.PORT || 5000);
+const secret = process.env.JWT_SECRET;
+if (!secret || secret.length < 32) throw new Error('JWT_SECRET must be at least 32 characters');
+const origins = (process.env.CORS_ORIGINS || 'http://localhost:5173,http://localhost:5174').split(',').map(x => x.trim());
+app.use(helmet());
+app.use(cors({ origin(origin, callback) {
+  if (!origin || origins.includes('*') || origins.includes(origin)) return callback(null, true);
+  return callback(new Error('Origin not allowed by CORS'));
+}, credentials: true }));
+app.use(express.json({ limit: '2mb' }));
+
+function requireAdmin(req, res, next) {
+  try {
+    const header = req.headers.authorization || '';
+    const token = header.startsWith('Bearer ') ? header.slice(7) : '';
+    if (!token) return res.status(401).json({ message: 'Authentication required' });
+    req.admin = jwt.verify(token, secret);
+    return next();
+  } catch {
+    return res.status(401).json({ message: 'Invalid or expired session' });
+  }
+}
+
+const allowedMimeTypes = new Set(['image/jpeg','image/png','image/webp','image/gif','video/mp4','video/webm','video/quicktime']);
+const upload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 100 * 1024 * 1024 },
+  fileFilter(_req, file, callback) {
+    if (allowedMimeTypes.has(file.mimetype)) return callback(null, true);
+    return callback(new Error('Unsupported media type'));
+  }
+});
+const storage = process.env.SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY
+  ? createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY).storage
+  : null;
+
+const router = express.Router();
+router.get('/health', (_req, res) => res.json({ ok: true, service: 'OMS API', version: 'v1' }));
+
+router.post('/auth/login', async (req, res) => {
+  const parsed = z.object({ email: z.string().email(), password: z.string().min(1) }).safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ message: 'Valid email and password are required' });
+  const user = await db.adminUser.findUnique({ where: { email: parsed.data.email.toLowerCase() } });
+  if (!user || !await bcrypt.compare(parsed.data.password, user.passwordHash)) return res.status(401).json({ message: 'Incorrect email or password' });
+  return res.json({ token: jwt.sign({ sub: user.id, email: user.email }, secret, { expiresIn: '8h' }), user: { name: user.name, email: user.email } });
+});
+
+router.get('/content/:key', async (req, res) => {
+  const item = await db.siteContent.findUnique({ where: { key: req.params.key } });
+  return res.json({ data: item?.data ?? null });
+});
+router.put('/content/:key', requireAdmin, async (req, res) => {
+  const parsed = z.object({ data: z.unknown() }).safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ message: 'Invalid payload' });
+  const item = await db.siteContent.upsert({
+    where: { key: req.params.key },
+    create: { key: req.params.key, data: parsed.data.data },
+    update: { data: parsed.data.data }
+  });
+  return res.json({ data: item.data, updatedAt: item.updatedAt });
+});
+
+router.post('/projects', async (req, res) => {
+  const parsed = z.object({
+    name: z.string().min(2).max(120), email: z.string().email(),
+    company: z.string().max(160).optional(), service: z.string().max(120).optional(),
+    message: z.string().min(10).max(5000)
+  }).safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ message: 'Please complete all required fields' });
+  const item = await db.projectRequest.create({ data: parsed.data });
+  return res.status(201).json({ ok: true, id: item.id });
+});
+router.get('/projects', requireAdmin, async (_req, res) => {
+  const items = await db.projectRequest.findMany({ orderBy: { createdAt: 'desc' } });
+  return res.json({ data: items });
+});
+router.patch('/projects/:id/status', requireAdmin, async (req, res) => {
+  const parsed = z.object({ status: z.enum(['NEW','IN_PROGRESS','COMPLETED','ARCHIVED']) }).safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ message: 'Invalid status' });
+  const item = await db.projectRequest.update({ where: { id: req.params.id }, data: { status: parsed.data.status } });
+  return res.json({ data: item });
+});
+
+router.post('/media/upload', requireAdmin, upload.single('file'), async (req, res) => {
+  if (!storage) return res.status(503).json({ message: 'Storage is not configured on the API' });
+  if (!req.file) return res.status(400).json({ message: 'Choose a file' });
+  const bucket = process.env.SUPABASE_STORAGE_BUCKET || 'oms-media';
+  const safeName = req.file.originalname.replace(/[^a-zA-Z0-9._-]/g, '-');
+  const path = Date.now() + '-' + safeName;
+  const { error } = await storage.from(bucket).upload(path, req.file.buffer, { contentType: req.file.mimetype, upsert: false });
+  if (error) return res.status(500).json({ message: error.message });
+  const { data } = storage.from(bucket).getPublicUrl(path);
+  return res.status(201).json({ url: data.publicUrl, name: req.file.originalname, mimeType: req.file.mimetype, size: req.file.size });
+});
+
+app.use('/api/v1', router);
+app.use((error, _req, res, _next) => {
+  console.error(error);
+  return res.status(400).json({ message: error.message || 'Request failed' });
+});
+app.listen(port, () => console.log('OMS API listening on ' + port));
