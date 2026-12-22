@@ -100,10 +100,41 @@ function PortfolioPage({ data }: { data: Content }) {
   </PageShell>;
 }
 
-function ServicesPage({ data }: { data: Content }) {
-  const services = data.services?.items || data.services || [];
-  return <PageShell className="dark-page"><PageIntro eyebrow="WHAT WE DO" title={<>Ideas into <em>impact.</em></>} description="Creative thinking, focused strategy and practical execution — built around the goals that matter to your business." />
-    <section className="content-section">{services.map((service: any, index: number) => <article className="service" key={service.id || index}><span>{service.number || String(index + 1).padStart(2, '0')}</span><h3>{service.title}</h3><p>{service.description}</p></article>)}{!services.length && <p className="muted">Our services are being updated. Contact us and tell us what you need.</p>}</section><Link className="cta" to="/contact">LET'S WORK TOGETHER <ArrowUpRight size={17} /></Link>
+const traditionalServices = [
+  'Media Buying "TV & Radio"', 'Production', 'Indoor & Outdoor Advertising', 'PR "Booths & Events"',
+  'Designs & Printing Services', 'CI & Branding', 'Digital Marketing & Social Media', 'BTL'
+];
+const digitalServices = [
+  'Website Design & Development', 'Social Media Management', 'Digital Media Buying',
+  'Creative Concept', 'SMS / LBA Campaigns'
+];
+const serviceDetails = [
+  { code: 'A.1', category: 'TRADITIONAL MARKETING', title: 'Branding', description: "Your brand is not a product, a website, a logo or your company name. It's a hard-to-pin-down feeling. It's also the thing that separates a mediocre brand from a great one. At OMS, we will work with you to develop a comprehensive brand strategy that helps position your company, and ensure that if stands out and remains memorable in the mind of the consumer." },
+  { code: 'A.2', category: 'TRADITIONAL MARKETING', title: 'Indoor & Outdoor Advertising', description: 'The presence of indoor & outdoor advertising continually reaches consumers where they live, work, shop and play to deliver your marketing/promotional message as they travel throughout their daily life. With repeated familiarity, exposure and retention, OMS will help you reach your targeted audience to make a choice at the point of decision.' },
+  { code: 'A.3', category: 'TRADITIONAL MARKETING', title: 'PR "Booths & Events"', description: 'Our wealth of PR experience and know-how, combined with our addiction to perfection, means great things for your business. We love to build a fruitful relationships with our clients, using our tried-and-true business processes, excellent communication, and red carpet treatment.' },
+  { code: 'A.4', category: 'TRADITIONAL MARKETING', title: 'Media Buying "TV & Radio"', description: 'Media planning and buying is af the heart of everything we do. We have the wealth of experience needed to expertly guide our clients through the maze of media options and innovative technology solutions existing in the market.' },
+  { code: 'A.5', category: 'TRADITIONAL MARKETING', title: 'Designs & Printing Services', description: 'Create a personality for your products with customized designs that reflects your brand identity and core values. Your printed marketing materials are the only remnants of your company that are left behind to your customers. Make sure that they pass the fest.' },
+  { code: 'B.1', category: 'DIGITAL MARKETING', title: 'Web Design & Development', description: 'Website design is more than just beautiful images, if fells your audience a story, conveys your brand personality, engages and informs the user while at the same Time inspiring them to take action. with OMS, custom website designs with strategic insights are created to generate greater brand engagement, higher conversions and measurable results.' },
+  { code: 'B.2', category: 'DIGITAL MARKETING', title: 'Social Media Management', description: 'Social media marketing is essential for a successful online marketing strategy. At OMS, we don\'t do planning only, we do Management as well! Social Media Management can help you better understand the tools available to you, the benefits of the different networks, and most importantly, help you plan and execute your social media strategy accordingly with 24H service.' },
+  { code: 'B.3', category: 'DIGITAL MARKETING', title: 'Digital Media Buying', description: 'Through an extensive network of partners and suppliers, OMS offers a wide array of digital advertising media to promote any campaign communicating effectively for your target audience such as Google Adwords, FB Ads, Youtube, High traffic Websites, Bloggers and influencers & a lot more...' },
+  { code: 'B.4', category: 'DIGITAL MARKETING', title: 'Creative Concept', description: "We believe that the idea is the center of an organization's universe, and it should be thoughtfully developed, nurtured, tracked and amplified to positively differentiate and position it in the market. At OMS, we work with organizations both new and renowned to discover special qualities, shape experiences, and evoke the brand's essence at every touch point." },
+  { code: 'B.5', category: 'DIGITAL MARKETING', title: 'SMS / LBA Campaigns', description: 'We deliver the solutions that prepare our clients to meet the demands and seize the opportunities that mobile presents. At OMS, we take advantage of Geographic location (Location Based Advertisement) and user history to deliver an engaging personalized SMS campaigns and much more.' }
+];
+
+function ServicesPage() {
+  return <PageShell className="dark-page"><PageIntro eyebrow="WHAT WE DO" title={<>Ideas into <em>impact.</em></>} description="From traditional marketing to digital campaigns, OMS brings strategy, creativity and execution together to move your business forward." />
+    <section className="service-category traditional-category">
+      <div className="category-heading"><span className="eyebrow">A / FULL-SERVICE CAMPAIGNS</span><h2>Traditional <em>Marketing</em></h2></div>
+      <div className="service-list">{traditionalServices.map((service, index) => <div className="service-list-item" key={service}><span>{String(index + 1).padStart(2, '0')}</span><h3>{service}</h3></div>)}</div>
+    </section>
+    <section className="service-category digital-category">
+      <div className="category-heading"><span className="eyebrow">B / DIGITAL-FIRST GROWTH</span><h2>Digital <em>Marketing</em></h2></div>
+      <div className="service-list">{digitalServices.map((service, index) => <div className="service-list-item" key={service}><span>{String(index + 1).padStart(2, '0')}</span><h3>{service}</h3></div>)}</div>
+    </section>
+    <section className="service-details"><div className="details-heading"><span className="eyebrow">OUR EXPERTISE</span><h2>What we bring<br /><em>to the table.</em></h2></div>
+      <div className="details-grid">{serviceDetails.map(item => <article className="service-detail-card" key={item.code}><span className="eyebrow">{item.code} / {item.category}</span><h3>{item.title}</h3><p>{item.description}</p></article>)}</div>
+    </section>
+    <section className="services-contact"><span className="eyebrow">HAVE A PROJECT IN MIND?</span><h2>Let's make<br /><em>it happen.</em></h2><Link className="cta" to="/contact">LET'S WORK TOGETHER <ArrowUpRight size={17} /></Link></section>
   </PageShell>;
 }
 
@@ -143,7 +174,7 @@ function WebsiteRoutes() {
     <Route path="/" element={<HomePage data={data} />} />
     <Route path="/about" element={<AboutPage data={data} />} />
     <Route path="/portfolio" element={<PortfolioPage data={data} />} />
-    <Route path="/services" element={<ServicesPage data={data} />} />
+    <Route path="/services" element={<ServicesPage />} />
     <Route path="/clients" element={<ClientsPage data={data} />} />
     <Route path="/contact" element={<ContactPage />} />
     <Route path="*" element={<HomePage data={data} />} />
