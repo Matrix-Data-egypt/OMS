@@ -205,3 +205,9 @@ html[data-theme="light"] .about-statements { background:#d5d1cb; }
   .home-service-preview .service { grid-template-columns:25px 1fr; }
   html[dir="rtl"] .hero-bottom { align-items:flex-start; }
 }
+
+
+/* Official OMS logo assets: dark artwork on light surfaces, white artwork on dark surfaces. */
+header .logo { display:flex; align-items:center; flex:0 0 auto; width:clamp(92px, 10vw, 132px); }
+.brand-logo { display:block; width:100%; height:auto; object-fit:contain; }
+footer .footer-brand-logo { width:clamp(112px, 13vw, 160px); }
