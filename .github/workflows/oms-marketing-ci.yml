@@ -1,0 +1,36 @@
+name: OMS Marketing CI
+on:
+  pull_request:
+    paths:
+      - 'oms-marketing/**'
+      - '.github/workflows/oms-marketing-ci.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'oms-marketing/**'
+jobs:
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: oms-marketing
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install
+      - run: npm run build
+  api:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: oms-marketing/server
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install
+      - run: npx prisma generate
+      - run: npm run build
