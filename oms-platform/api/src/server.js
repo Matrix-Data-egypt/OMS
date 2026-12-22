@@ -1,5 +1,7 @@
+import 'express-async-errors';
 import 'dotenv/config';
 import express from 'express';
+import rateLimit from 'express-rate-limit';
 import cors from 'cors';
 import helmet from 'helmet';
 import bcrypt from 'bcryptjs';
@@ -50,7 +52,7 @@ const storage = process.env.SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KE
 const router = express.Router();
 router.get('/health', (_req, res) => res.json({ ok: true, service: 'OMS API', version: 'v1' }));
 
-router.post('/auth/login', async (req, res) => {
+router.post('/auth/login', rateLimit({ windowMs: 15 * 60 * 1000, limit: 10, standardHeaders: 'draft-7', legacyHeaders: false }), async (req, res) => {
   const parsed = z.object({ email: z.string().email(), password: z.string().min(1) }).safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ message: 'Valid email and password are required' });
   const user = await db.adminUser.findUnique({ where: { email: parsed.data.email.toLowerCase() } });
