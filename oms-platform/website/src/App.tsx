@@ -1,186 +1,148 @@
-import { useEffect, useState } from 'react';
+import { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
 import { BrowserRouter, Link, NavLink, Route, Routes } from 'react-router-dom';
-import { ArrowUpRight, Menu, X } from 'lucide-react';
+import { ArrowUpRight, ArrowDownRight, Menu, Moon, Sun, X } from 'lucide-react';
 
-const API = (import.meta.env.VITE_API_URL || 'http://localhost:5000/api/v1').replace(/\\/$/, '');
+const API = (import.meta.env.VITE_API_URL || 'http://localhost:5000/api/v1').replace(/\/$/, '');
+type Language = 'en' | 'ar';
+type Theme = 'light' | 'dark';
 type Content = { home?: any; about?: any; portfolio?: any; services?: any; clients?: any };
-
+type Preferences = { language: Language; theme: Theme; setLanguage: (value: Language) => void; setTheme: (value: Theme) => void; t: (key: string) => string };
+const translations: Record<string, [string, string]> = {
+  home:['Home','الرئيسية'], about:['About','من نحن'], portfolio:['Portfolio','أعمالنا'], services:['Services','خدماتنا'], clients:['Client','عملاؤنا'], start:['Start Project','ابدأ مشروعك'],
+  agency:['INDEPENDENT CREATIVE & MARKETING AGENCY','وكالة مستقلة للإبداع والتسويق'], make:['MAKE','اصنع'], your:['YOUR','بصمتك'], mark:['MARK','الخاصة'], heroText:['We turn sharp ideas into meaningful brands, content and experiences.','نحوّل الأفكار المميزة إلى علامات تجارية ومحتوى وتجارب تترك أثرًا.'],
+  discover:['DISCOVER OMS','اكتشف OMS'], what:['WHAT WE DO','ماذا نقدم'], ideas:['Ideas into impact.','نحوّل الأفكار إلى تأثير.'], meet:['Meet OMS ↗','تعرّف على OMS ↗'], explore:['Explore services ↗','اكتشف خدماتنا ↗'], selected:['View selected work ↗','شاهد أعمالنا ↗'], exploreWork:['Explore our work and services to see what we can build together.','اكتشف أعمالنا وخدماتنا لتتعرف على ما يمكننا إنجازه معًا.'],
+  projectMind:['HAVE A PROJECT IN MIND?','هل لديك مشروع في ذهنك؟'], letsMake:['Let’s make','لنصنع'], somethingMatter:['something matter.','شيئًا يستحق أن يُرى.'], startProject:['START A PROJECT','ابدأ مشروعًا'],
+  different:['A DIFFERENT KIND OF AGENCY','وكالة بفكر مختلف'], aboutTitle:['We make brands impossible to ignore.','نجعل علامتك التجارية حاضرة ولا يمكن تجاهلها.'], aboutDesc:['Strategy meets imagination. We bring clarity to your message and character to every touchpoint — creating work that feels as good as it performs.','حيث تلتقي الاستراتيجية بالخيال. نمنح رسالتك وضوحًا وهويتك شخصية مميزة، ونصنع أعمالًا تجمع بين التأثير والأداء.'],
+  why:['WHY CHOOSE US?','لماذا تختارنا؟'], dedicated:['Dedicated Teams','فرق عمل متخصصة'], partners:['True Partners','شركاء حقيقيون'], global:['Global Know-how','خبرة عالمية'], innovation:['Focus on Innovation','تركيز على الابتكار'], respect:['Respect for Client Needs','احترام احتياجات العميل'], respectDesc:['Respecting every client’s needs, culture, identity, and objectives.','نحترم احتياجات كل عميل وثقافته وهويته وأهدافه.'],
+  mission:['Our Mission','مهمتنا'], missionText:['We focus on understanding your business and supporting it with high-quality, affordable creative and marketing solutions. We balance design expression with practical business goals.','نركز على فهم أعمالك ودعمها بحلول إبداعية وتسويقية عالية الجودة وبتكلفة مناسبة، مع تحقيق التوازن بين قوة التصميم والأهداف العملية للأعمال.'],
+  vision:['Our Vision','رؤيتنا'], visionText:['To deliver results-oriented marketing and brand activation that build awareness, strengthen relationships and support sustainable growth.','تقديم حلول تسويقية وحملات تفعيل للعلامات التجارية تحقق نتائج ملموسة، وتعزز الوعي والعلاقات وتدعم النمو المستدام.'],
+  servicesIntro:['From traditional marketing to digital campaigns, OMS brings strategy, creativity and execution together to move your business forward.','من التسويق التقليدي إلى الحملات الرقمية، تجمع OMS بين الاستراتيجية والإبداع والتنفيذ لدفع أعمالك إلى الأمام.'],
+  traditional:['Traditional Marketing','التسويق التقليدي'], digital:['Digital Marketing','التسويق الرقمي'], branding:['Branding','بناء الهوية التجارية'], outdoor:['Indoor & Outdoor Advertising','الإعلانات الداخلية والخارجية'], events:['PR, Booths & Events','العلاقات العامة والأجنحة والفعاليات'], media:['Media Buying – TV & Radio','شراء المساحات الإعلامية – تلفزيون وراديو'], print:['Design & Printing Services','خدمات التصميم والطباعة'], web:['Website Design & Development','تصميم وتطوير المواقع'], social:['Social Media Management','إدارة منصات التواصل الاجتماعي'], digitalBuying:['Digital Media Buying','شراء الإعلانات الرقمية'], concept:['Creative Concept','الأفكار الإبداعية'], sms:['SMS / LBA Campaigns','حملات الرسائل والإعلانات المعتمدة على الموقع'], production:['Production & TV / Radio Broadcasting','الإنتاج والبث التلفزيوني والإذاعي'], btl:['BTL (Below-the-Line Marketing)','التسويق المباشر BTL'],
+  selectedWork:['SELECTED WORK','نماذج من أعمالنا'], workDesc:['A selection of the ideas, stories and experiences we’ve helped bring to life.','مجموعة من الأفكار والقصص والتجارب التي ساهمنا في تحويلها إلى واقع.'], workSoon:['Our selected work will appear here soon.','ستظهر أعمالنا المختارة هنا قريبًا.'],
+  clientsEyebrow:['GOOD COMPANY','شراكات نفخر بها'], clientsTitle:['Built on partnership.','نبني نجاحنا بالشراكة.'], clientsDesc:['Great work comes from great collaboration. We’re proud of the people and teams who trust us with their ideas.','تبدأ الأعمال المميزة بتعاون حقيقي. نفخر بالعملاء والفرق التي تثق بنا وبأفكارها.'],
+  contactEyebrow:['GOT SOMETHING IN MIND?','هل لديك فكرة أو مشروع؟'], contactDesc:['Tell us a little about your project. We’ll be in touch to discuss the next step.','أخبرنا ببعض التفاصيل عن مشروعك، وسنتواصل معك لمناقشة الخطوة التالية.'],
+  name:['Your name','الاسم'], email:['Email address','البريد الإلكتروني'], company:['Company','الشركة'], service:['Service you’re interested in','الخدمة التي تهتم بها'], message:['Tell us about your project','أخبرنا عن مشروعك'], send:['SEND PROJECT BRIEF','إرسال تفاصيل المشروع'], thanks:['Thanks — your project brief has been received.','شكرًا لك، استلمنا تفاصيل مشروعك.'], submitError:['Unable to submit. Please retry.','تعذر إرسال الطلب. حاول مرة أخرى.'],
+  scroll:['SCROLL TO EXPLORE','مرر لاستكشاف الموقع'], footer:['Good ideas deserve great execution.','الأفكار الجيدة تستحق تنفيذًا مميزًا.'], rights:['© OMS. All creative rights reserved.','© OMS. جميع الحقوق الإبداعية محفوظة.'], expertise:['OUR EXPERTISE','خبراتنا'], details:['What we bring to the table.','ما نقدمه لك'], haveQuestions:['LET’S WORK TOGETHER','لنعمل معًا'], watch:['Watch video ↗','شاهد الفيديو ↗']
+};
+const PrefsContext = createContext<Preferences | null>(null);
+function usePrefs() { const value = useContext(PrefsContext); if (!value) throw new Error('Preferences provider is missing'); return value; }
+function PreferencesProvider({ children }: { children: ReactNode }) {
+  const [language, setLanguageState] = useState<Language>(() => localStorage.getItem('oms_language') === 'ar' ? 'ar' : 'en');
+  const [theme, setThemeState] = useState<Theme>(() => localStorage.getItem('oms_theme') === 'light' ? 'light' : 'dark');
+  const setLanguage = (value: Language) => { localStorage.setItem('oms_language', value); setLanguageState(value); };
+  const setTheme = (value: Theme) => { localStorage.setItem('oms_theme', value); setThemeState(value); };
+  useEffect(() => {
+    document.documentElement.lang = language;
+    document.documentElement.dir = language === 'ar' ? 'rtl' : 'ltr';
+    document.documentElement.dataset.theme = theme;
+    document.documentElement.dataset.language = language;
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'dark' ? '#080808' : '#f4f2ee');
+  }, [language, theme]);
+  const value = useMemo(() => ({ language, theme, setLanguage, setTheme, t: (key: string) => translations[key]?.[language === 'ar' ? 1 : 0] ?? key }), [language, theme]);
+  return <PrefsContext.Provider value={value}>{children}</PrefsContext.Provider>;
+}
+function localized(item: any, key: string, language: Language, fallback: string) {
+  return item?.[key + (language === 'ar' ? 'Ar' : 'En')] || item?.[key] || fallback;
+}
 function useContent() {
   const [data, setData] = useState<Content>({});
   useEffect(() => {
     let active = true;
-    Promise.all(['home', 'about', 'portfolio', 'services', 'clients'].map(async key => {
-      try {
-        const response = await fetch(API + '/content/' + key);
-        if (response.ok) {
-          const json = await response.json();
-          return [key, json.data] as const;
-        }
-      } catch { /* Keep the designed fallback content available when the API is offline. */ }
+    Promise.all(['home','about','portfolio','services','clients'].map(async key => {
+      try { const response = await fetch(API + '/content/' + key); if (response.ok) { const json = await response.json(); return [key, json.data] as const; } } catch { /* Keep fallback content available. */ }
       return [key, null] as const;
-    })).then(rows => {
-      if (active) setData(Object.fromEntries(rows.filter(row => row[1])) as Content);
-    });
+    })).then(rows => { if (active) setData(Object.fromEntries(rows.filter(row => row[1])) as Content); });
     return () => { active = false; };
   }, []);
   return data;
 }
-
 function Header() {
   const [menuOpen, setMenuOpen] = useState(false);
+  const { language, setLanguage, theme, setTheme, t } = usePrefs();
   const close = () => setMenuOpen(false);
   return <header>
-    <Link className="logo" to="/" onClick={close}>OMS<span>.</span></Link>
-    <button className="menu" aria-label="Toggle navigation" onClick={() => setMenuOpen(!menuOpen)}>{menuOpen ? <X /> : <Menu />}</button>
+    <Link className="logo" to="/" onClick={close} aria-label="OMS Marketing"><img className="brand-logo" src={theme === 'dark' ? '/brand/oms-logo-dark.svg' : '/brand/oms-logo-light.svg'} alt="OMS Marketing" /></Link>
+    <button className="menu" aria-label="Toggle navigation" onClick={() => setMenuOpen(!menuOpen)}>{menuOpen ? <X/> : <Menu/>}</button>
     <nav className={menuOpen ? 'open' : ''}>
-      <NavLink to="/about" onClick={close}>About</NavLink>
-      <NavLink to="/portfolio" onClick={close}>Portfolio</NavLink>
-      <NavLink to="/services" onClick={close}>Services</NavLink>
-      <NavLink to="/clients" onClick={close}>Clients</NavLink>
-      <Link className="cta" to="/contact" onClick={close}>Start Project ↗</Link>
+      <NavLink to="/" onClick={close}>{t('home')}</NavLink><NavLink to="/about" onClick={close}>{t('about')}</NavLink><NavLink to="/portfolio" onClick={close}>{t('portfolio')}</NavLink><NavLink to="/services" onClick={close}>{t('services')}</NavLink><NavLink to="/clients" onClick={close}>{t('clients')}</NavLink><Link className="cta" to="/contact" onClick={close}>{t('start')} ↗</Link>
     </nav>
+    <div className="site-controls">
+      <button className="icon-control" aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'} title={theme === 'dark' ? 'Light mode' : 'Dark mode'} onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}>{theme === 'dark' ? <Sun size={17}/> : <Moon size={17}/>}</button>
+      <button className="language-control" onClick={() => setLanguage(language === 'en' ? 'ar' : 'en')}>{language === 'en' ? 'عربي' : 'EN'}</button>
+    </div>
   </header>;
 }
-
 function Footer() {
-  return <footer><Link className="logo" to="/">OMS<span>.</span></Link><p>Good ideas deserve great execution.</p><small>© OMS. All creative rights reserved.</small></footer>;
+  const { t, theme } = usePrefs();
+  return <footer><Link className="logo" to="/" aria-label="OMS Marketing"><img className="brand-logo footer-brand-logo" src={theme === 'dark' ? '/brand/oms-logo-dark.svg' : '/brand/oms-logo-light.svg'} alt="OMS Marketing" /></Link><p>{t('footer')}</p><small>{t('rights')}</small></footer>;
 }
-
-function PageShell({ children, className = '' }: { children: ReactNode; className?: string }) {
-  return <><Header /><main className={'inner-page ' + className}>{children}</main><Footer /></>;
-}
-
-function PageIntro({ eyebrow, title, description }: { eyebrow: string; title: ReactNode; description?: string }) {
-  return <div className="page-intro"><span className="eyebrow">{eyebrow}</span><h1>{title}</h1>{description && <p>{description}</p>}</div>;
-}
+function PageShell({ children, className = '' }: { children: ReactNode; className?: string }) { return <><Header/><main className={'inner-page ' + className}>{children}</main><Footer/></>; }
+function PageIntro({ eyebrow, title, description }: { eyebrow: string; title: ReactNode; description?: string }) { return <div className="page-intro"><span className="eyebrow">{eyebrow}</span><h1>{title}</h1>{description && <p>{description}</p>}</div>; }
 
 function HomePage({ data }: { data: Content }) {
+  const { t, language } = usePrefs();
   const services = data.services?.items || data.services || [];
-  const works = data.portfolio?.items || data.portfolio || [];
-  return <PageShell className="home-page">
-    <section className="hero">
-      <div className="eyebrow">INDEPENDENT CREATIVE &amp; MARKETING AGENCY</div>
-      <h1>{data.home?.heroTitle || <>MAKE<br />YOUR <em>MARK</em>.</>}</h1>
-      <div className="hero-bottom"><p>{data.home?.heroSubtitle || 'We turn sharp ideas into meaningful brands, content and experiences.'}</p><Link to="/about">DISCOVER OMS <ArrowUpRight size={18} /></Link></div>
-      <div className="orb" />
-    </section>
-    <section className="home-preview">
-      <span className="eyebrow">WHAT WE DO</span><h2>Ideas into impact.</h2>
-      <div className="preview-links"><Link to="/about">Meet OMS ↗</Link><Link to="/services">Explore services ↗</Link><Link to="/portfolio">View selected work ↗</Link></div>
-      {services.slice(0, 3).map((service: any, index: number) => <div className="service" key={service.id || index}><span>{service.number || String(index + 1).padStart(2, '0')}</span><h3>{service.title}</h3><p>{service.description}</p></div>)}
-      {!works.length && <p className="muted">Explore our work and services to see what we can build together.</p>}
-    </section>
-    <section className="home-contact"><span className="eyebrow">HAVE A PROJECT IN MIND?</span><h2>Let's make<br /><em>something matter.</em></h2><Link className="cta" to="/contact">START A PROJECT <ArrowUpRight size={17} /></Link></section>
+  const fallback = language === 'ar' ? ['الإنتاج والبث التلفزيوني والإذاعي','الإعلانات الخارجية','بناء الهوية وإدارة الفعاليات','التسويق الرقمي','التسويق المباشر BTL'] : [t('production'),t('outdoor'), 'Branding & Events Management','Digital Marketing',t('btl')];
+  return <PageShell className="home-page"><section className="hero"><div className="eyebrow">{t('agency')}</div><h1>{localized(data.home,'heroTitle',language,language === 'ar' ? 'اصنع بصمتك.' : 'MAKE YOUR MARK.')}</h1><div className="hero-bottom"><p>{localized(data.home,'heroSubtitle',language,t('heroText'))}</p><Link to="/about">{t('discover')} <ArrowDownRight size={18}/></Link></div><div className="orb"/></section>
+    <section className="home-preview"><span className="eyebrow">{t('what')}</span><h2>{t('ideas')}</h2><div className="preview-links"><Link to="/about">{t('meet')}</Link><Link to="/services">{t('explore')}</Link><Link to="/portfolio">{t('selected')}</Link></div>
+      <div className="home-service-preview">{fallback.map((name,index)=><div className="service" key={index}><span>✳</span><h3>{name}</h3><p>{language === 'ar' ? 'حلول متكاملة مصممة لدعم أهداف علامتك التجارية.' : 'Thoughtful execution built around your brand goals.'}</p></div>)}</div>
+      {services.length > 0 && <p className="muted">{t('exploreWork')}</p>}
+    </section><section className="home-contact"><span className="eyebrow">{t('projectMind')}</span><h2>{t('letsMake')}<br/><em>{t('somethingMatter')}</em></h2><Link className="cta" to="/contact">{t('startProject')} <ArrowUpRight size={17}/></Link></section>
   </PageShell>;
 }
-
 function AboutPage({ data }: { data: Content }) {
-  return <PageShell><PageIntro eyebrow="A DIFFERENT KIND OF AGENCY" title={data.about?.title || <>We make brands <em>impossible</em> to ignore.</>} description={data.about?.description || 'Strategy meets imagination. We bring clarity to your message and character to every touchpoint — creating work that feels as good as it performs.'} />
-    <section className="about-statements">
-      <article className="statement-card mission-card">
-        <span className="eyebrow">01 / MISSION</span>
-        <h2>Our <em>Mission</em></h2>
-        <p>Our Awareness and Our Commitment to your business is our every day's Focus to prove it and we will forever be here to Support with a Supreme Quality as well as an Affordable Cost. We are guiding our clients in maintaining the balance between expression of design and business solutions.</p>
-      </article>
-      <article className="statement-card vision-card">
-        <span className="eyebrow">02 / VISION</span>
-        <h2>Our <em>Vision</em></h2>
-        <p>Our Vision is to deliver results-oriented marketing programs and brand activation campaigns that enhance our clients' awareness, leverage their sales, and support their growth. We're Passionate about what we do as well as our Seriousness about our successful future. Our ambitious experts never fear to take small risks and believe in the provision of highest quality services</p>
-      </article>
-    </section>
-    <section className="editorial-block"><h2>Strategy meets imagination.</h2><p>We connect clear thinking with creative execution to help businesses communicate with confidence, build meaningful relationships and move forward.</p><Link className="cta" to="/services">EXPLORE OUR SERVICES <ArrowUpRight size={17} /></Link></section>
+  const { t, language } = usePrefs();
+  const reasons = ['dedicated','partners','global','innovation','respect'];
+  const services = ['production','outdoor','events','digital','btl'];
+  return <PageShell><PageIntro eyebrow={t('different')} title={localized(data.about,'title',language,t('aboutTitle'))} description={localized(data.about,'description',language,t('aboutDesc'))}/>
+    <section className="about-reasons"><div className="about-section-heading"><span className="eyebrow">{t('why')}</span><h2>{language === 'ar' ? 'شراكة تقوم على الثقة.' : 'A partnership built on trust.'}</h2></div><div className="reason-grid">{reasons.map((key,index)=><article className="reason-card" key={key}><span>✳</span><h3>{t(key)}</h3>{key==='respect'&&<p>{t('respectDesc')}</p>}</article>)}</div></section>
+    <section className="about-services"><div><span className="eyebrow">{t('what')}</span><h2>{language === 'ar' ? 'من الفكرة إلى التنفيذ.' : 'From idea to execution.'}</h2></div><div className="about-service-list">{services.map((key,index)=><div key={key}><span>✳</span><h3>{t(key)}</h3></div>)}</div></section>
+    <section className="about-statements"><article className="statement-card mission-card"><span className="eyebrow">{t('mission')}</span><h2>{t('mission')}</h2><p>{t('missionText')}</p></article><article className="statement-card vision-card"><span className="eyebrow">{t('vision')}</span><h2>{t('vision')}</h2><p>{t('visionText')}</p></article></section>
+    <section className="editorial-block"><h2>{t('ideas')}</h2><p>{t('aboutDesc')}</p><Link className="cta" to="/services">{t('explore')} <ArrowUpRight size={17}/></Link></section>
   </PageShell>;
 }
-
 function PortfolioPage({ data }: { data: Content }) {
-  const works = data.portfolio?.items || data.portfolio || [];
-  return <PageShell><PageIntro eyebrow="SELECTED WORK" title={<>Made to <em>be seen.</em></>} description="A selection of the ideas, stories and experiences we've helped bring to life." />
-    <section className="content-section"><div className="grid">{works.map((work: any, index: number) => <article key={work.id || index}>{(work.coverUrl || work.imageUrl) && <img src={work.coverUrl || work.imageUrl} alt={work.title || 'OMS project'} />}<small>{work.category}</small><h3>{work.title}</h3>{work.description && <p>{work.description}</p>}{work.kind === 'video' && work.mediaUrl && <a href={work.mediaUrl} target="_blank" rel="noreferrer">Watch video ↗</a>}</article>)}</div>{!works.length && <p className="muted">Our selected work will appear here soon. Check back for updates.</p>}</section>
-  </PageShell>;
+  const { t, language } = usePrefs(); const works = data.portfolio?.items || data.portfolio || [];
+  return <PageShell><PageIntro eyebrow={t('selectedWork')} title={<>{language==='ar'?'أعمال':'Made to'} <em>{language==='ar'?'تترك أثرًا.':'be seen.'}</em></>} description={t('workDesc')}/><section className="content-section"><div className="grid">{works.map((work:any,index:number)=><article key={work.id||index}>{(work.coverUrl||work.imageUrl)&&<img src={work.coverUrl||work.imageUrl} alt={localized(work,'title',language,'OMS project')}/>}<small>{localized(work,'category',language,'')}</small><h3>{localized(work,'title',language,'')}</h3>{localized(work,'description',language,'')&&<p>{localized(work,'description',language,'')}</p>}{work.kind==='video'&&work.mediaUrl&&<a href={work.mediaUrl} target="_blank" rel="noreferrer">{t('watch')}</a>}</article>)}</div>{!works.length&&<p className="muted">{t('workSoon')}</p>}</section></PageShell>;
 }
-
-const traditionalServices = [
-  'Media Buying "TV & Radio"', 'Production', 'Indoor & Outdoor Advertising', 'PR "Booths & Events"',
-  'Designs & Printing Services', 'CI & Branding', 'Digital Marketing & Social Media', 'BTL'
+const serviceGroups = [
+  { title:'traditional', items:['media','production','outdoor','events','print','branding'] },
+  { title:'digital', items:['web','social','digitalBuying','concept','sms'] }
 ];
-const digitalServices = [
-  'Website Design & Development', 'Social Media Management', 'Digital Media Buying',
-  'Creative Concept', 'SMS / LBA Campaigns'
-];
-const serviceDetails = [
-  { code: 'A.1', category: 'TRADITIONAL MARKETING', title: 'Branding', description: "Your brand is not a product, a website, a logo or your company name. It's a hard-to-pin-down feeling. It's also the thing that separates a mediocre brand from a great one. At OMS, we will work with you to develop a comprehensive brand strategy that helps position your company, and ensure that if stands out and remains memorable in the mind of the consumer." },
-  { code: 'A.2', category: 'TRADITIONAL MARKETING', title: 'Indoor & Outdoor Advertising', description: 'The presence of indoor & outdoor advertising continually reaches consumers where they live, work, shop and play to deliver your marketing/promotional message as they travel throughout their daily life. With repeated familiarity, exposure and retention, OMS will help you reach your targeted audience to make a choice at the point of decision.' },
-  { code: 'A.3', category: 'TRADITIONAL MARKETING', title: 'PR "Booths & Events"', description: 'Our wealth of PR experience and know-how, combined with our addiction to perfection, means great things for your business. We love to build a fruitful relationships with our clients, using our tried-and-true business processes, excellent communication, and red carpet treatment.' },
-  { code: 'A.4', category: 'TRADITIONAL MARKETING', title: 'Media Buying "TV & Radio"', description: 'Media planning and buying is af the heart of everything we do. We have the wealth of experience needed to expertly guide our clients through the maze of media options and innovative technology solutions existing in the market.' },
-  { code: 'A.5', category: 'TRADITIONAL MARKETING', title: 'Designs & Printing Services', description: 'Create a personality for your products with customized designs that reflects your brand identity and core values. Your printed marketing materials are the only remnants of your company that are left behind to your customers. Make sure that they pass the fest.' },
-  { code: 'B.1', category: 'DIGITAL MARKETING', title: 'Web Design & Development', description: 'Website design is more than just beautiful images, if fells your audience a story, conveys your brand personality, engages and informs the user while at the same Time inspiring them to take action. with OMS, custom website designs with strategic insights are created to generate greater brand engagement, higher conversions and measurable results.' },
-  { code: 'B.2', category: 'DIGITAL MARKETING', title: 'Social Media Management', description: 'Social media marketing is essential for a successful online marketing strategy. At OMS, we don\'t do planning only, we do Management as well! Social Media Management can help you better understand the tools available to you, the benefits of the different networks, and most importantly, help you plan and execute your social media strategy accordingly with 24H service.' },
-  { code: 'B.3', category: 'DIGITAL MARKETING', title: 'Digital Media Buying', description: 'Through an extensive network of partners and suppliers, OMS offers a wide array of digital advertising media to promote any campaign communicating effectively for your target audience such as Google Adwords, FB Ads, Youtube, High traffic Websites, Bloggers and influencers & a lot more...' },
-  { code: 'B.4', category: 'DIGITAL MARKETING', title: 'Creative Concept', description: "We believe that the idea is the center of an organization's universe, and it should be thoughtfully developed, nurtured, tracked and amplified to positively differentiate and position it in the market. At OMS, we work with organizations both new and renowned to discover special qualities, shape experiences, and evoke the brand's essence at every touch point." },
-  { code: 'B.5', category: 'DIGITAL MARKETING', title: 'SMS / LBA Campaigns', description: 'We deliver the solutions that prepare our clients to meet the demands and seize the opportunities that mobile presents. At OMS, we take advantage of Geographic location (Location Based Advertisement) and user history to deliver an engaging personalized SMS campaigns and much more.' }
-];
-
+const detailKeys = ['branding','outdoor','events','media','print','web','social','digitalBuying','concept','sms'];
+const detailDescriptions: Record<string,[string,string]> = {
+  branding:['We build distinctive brand identities that connect your purpose with the people you want to reach.','نبني هويات تجارية مميزة تربط أهداف علامتك التجارية بالجمهور الذي تريد الوصول إليه.'],
+  outdoor:['Reach people where they live, work, shop and move with clear, memorable outdoor communication.','تواصل مع جمهورك في أماكن تواجده من خلال رسائل إعلانية واضحة وسهلة التذكر.'],
+  events:['Create meaningful brand experiences through public relations, booths, activations and events.','اصنع تجارب مميزة لعلامتك التجارية من خلال العلاقات العامة والأجنحة والأنشطة والفعاليات.'],
+  media:['Plan and place your message across TV and radio channels with a focused media strategy.','خطط لوصول رسالتك عبر قنوات التلفزيون والإذاعة من خلال استراتيجية إعلامية مدروسة.'],
+  print:['Bring your brand to life through thoughtful design and high-quality printed materials.','أظهر هوية علامتك التجارية من خلال تصميمات مدروسة ومطبوعات عالية الجودة.'],
+  web:['Create a digital home that tells your story, engages visitors and inspires action.','أنشئ واجهة رقمية تحكي قصتك وتجذب الزوار وتشجعهم على التفاعل.'],
+  social:['Build an active and consistent social presence with thoughtful content and management.','ابنِ حضورًا متسقًا وفعالًا على منصات التواصل بمحتوى وإدارة احترافية.'],
+  digitalBuying:['Reach the right audience through focused digital media planning and buying.','صل إلى الجمهور المناسب من خلال تخطيط وشراء الإعلانات الرقمية بذكاء.'],
+  concept:['Turn a strong idea into a distinctive creative direction across every touchpoint.','حوّل الفكرة القوية إلى توجه إبداعي مميز يظهر في كل نقاط التواصل.'],
+  sms:['Deliver relevant mobile messages and location-aware campaigns to your audience.','قدّم رسائل هاتفية وحملات تعتمد على الموقع لتصل إلى جمهورك في الوقت المناسب.']
+};
 function ServicesPage() {
-  return <PageShell className="dark-page"><PageIntro eyebrow="WHAT WE DO" title={<>Ideas into <em>impact.</em></>} description="From traditional marketing to digital campaigns, OMS brings strategy, creativity and execution together to move your business forward." />
-    <section className="service-category traditional-category">
-      <div className="category-heading"><span className="eyebrow">A / FULL-SERVICE CAMPAIGNS</span><h2>Traditional <em>Marketing</em></h2></div>
-      <div className="service-list">{traditionalServices.map((service, index) => <div className="service-list-item" key={service}><span>{String(index + 1).padStart(2, '0')}</span><h3>{service}</h3></div>)}</div>
-    </section>
-    <section className="service-category digital-category">
-      <div className="category-heading"><span className="eyebrow">B / DIGITAL-FIRST GROWTH</span><h2>Digital <em>Marketing</em></h2></div>
-      <div className="service-list">{digitalServices.map((service, index) => <div className="service-list-item" key={service}><span>{String(index + 1).padStart(2, '0')}</span><h3>{service}</h3></div>)}</div>
-    </section>
-    <section className="service-details"><div className="details-heading"><span className="eyebrow">OUR EXPERTISE</span><h2>What we bring<br /><em>to the table.</em></h2></div>
-      <div className="details-grid">{serviceDetails.map(item => <article className="service-detail-card" key={item.code}><span className="eyebrow">{item.code} / {item.category}</span><h3>{item.title}</h3><p>{item.description}</p></article>)}</div>
-    </section>
-    <section className="services-contact"><span className="eyebrow">HAVE A PROJECT IN MIND?</span><h2>Let's make<br /><em>it happen.</em></h2><Link className="cta" to="/contact">LET'S WORK TOGETHER <ArrowUpRight size={17} /></Link></section>
+  const { t, language } = usePrefs();
+  return <PageShell className="dark-page"><PageIntro eyebrow={t('what')} title={<>{language==='ar'?'أفكار تصنع':'Ideas into'} <em>{language==='ar'?'التأثير.':'impact.'}</em></>} description={t('servicesIntro')}/>
+    {serviceGroups.map(group=><section className={'service-category '+group.title+'-category'} key={group.title}><div className="category-heading"><span className="eyebrow">{group.title==='traditional'?'A / FULL-SERVICE CAMPAIGNS':'B / DIGITAL-FIRST GROWTH'}</span><h2>{t(group.title)}</h2></div><div className="service-list">{group.items.map((key,index)=><div className="service-list-item" key={key}><span>✳</span><h3>{t(key)}</h3></div>)}</div></section>)}
+    <section className="service-details"><div className="details-heading"><span className="eyebrow">{t('expertise')}</span><h2>{t('details')}</h2></div><div className="details-grid">{detailKeys.map((key,index)=><article className="service-detail-card" key={key}><span className="eyebrow">{t(index<5?'traditional':'digital')}</span><h3>{t(key)}</h3><p>{detailDescriptions[key][language==='ar'?1:0]}</p></article>)}</div></section>
+    <section className="services-contact"><span className="eyebrow">{t('projectMind')}</span><h2>{t('letsMake')}<br/><em>{t('somethingMatter')}</em></h2><Link className="cta" to="/contact">{t('haveQuestions')} <ArrowUpRight size={17}/></Link></section>
   </PageShell>;
 }
-
 function ClientsPage({ data }: { data: Content }) {
-  const clients = data.clients?.items || data.clients || [];
-  return <PageShell><PageIntro eyebrow="GOOD COMPANY" title={<>Built on <em>partnership.</em></>} description="Great work comes from great collaboration. We're proud of the people and teams who trust us with their ideas." />
-    <section className="content-section"><div className="logos">{clients.map((client: any, index: number) => <div key={client.id || index}>{client.logoUrl ? <img src={client.logoUrl} alt={client.name} /> : client.name}</div>)}</div>{!clients.length && <p className="muted">Our client stories will be featured here soon.</p>}</section>
-  </PageShell>;
+  const { t, language } = usePrefs(); const clients = data.clients?.items || data.clients || [];
+  return <PageShell><PageIntro eyebrow={t('clientsEyebrow')} title={<>{language==='ar'?'نجاحنا يبدأ':'Built on'} <em>{language==='ar'?'بالشراكة.':'partnership.'}</em></>} description={t('clientsDesc')}/><section className="content-section"><div className="logos">{clients.map((client:any,index:number)=><div key={client.id||index}>{client.logoUrl?<img src={client.logoUrl} alt={localized(client,'name',language,'Client')}/>:localized(client,'name',language,'')}</div>)}</div>{!clients.length&&<p className="muted">{language==='ar'?'سيتم عرض قصص عملائنا هنا قريبًا.':'Our client stories will be featured here soon.'}</p>}</section></PageShell>;
 }
-
 function ContactPage() {
-  const [form, setForm] = useState({ name: '', email: '', company: '', service: '', message: '' });
-  const [sent, setSent] = useState(false);
-  const [error, setError] = useState('');
-  async function submit(event: FormEvent) {
-    event.preventDefault(); setError('');
-    try {
-      const response = await fetch(API + '/projects', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(form) });
-      const json = await response.json();
-      if (!response.ok) throw new Error(json.message || 'Unable to submit');
-      setSent(true);
-    } catch (reason) { setError(reason instanceof Error ? reason.message : 'Unable to submit. Please retry.'); }
-  }
-  return <PageShell className="contact-page"><PageIntro eyebrow="GOT SOMETHING IN MIND?" title={<>Let's make<br /><em>something matter.</em></>} description="Tell us a little about your project. We'll be in touch to discuss the next step." />
-    {sent ? <p className="success-message">Thanks — your project brief has been received.</p> : <form onSubmit={submit}><div className="fields">
-      <input required placeholder="Your name" value={form.name} onChange={event => setForm({ ...form, name: event.target.value })} />
-      <input required type="email" placeholder="Email address" value={form.email} onChange={event => setForm({ ...form, email: event.target.value })} />
-      <input placeholder="Company" value={form.company} onChange={event => setForm({ ...form, company: event.target.value })} />
-      <input placeholder="Service you're interested in" value={form.service} onChange={event => setForm({ ...form, service: event.target.value })} />
-    </div><textarea required placeholder="Tell us about your project" value={form.message} onChange={event => setForm({ ...form, message: event.target.value })} />{error && <p className="error">{error}</p>}<button className="cta" type="submit">SEND PROJECT BRIEF <ArrowUpRight size={17} /></button></form>}
-  </PageShell>;
+  const { t } = usePrefs();
+  const [form,setForm]=useState({name:'',email:'',company:'',service:'',message:''}); const [sent,setSent]=useState(false); const [error,setError]=useState('');
+  async function submit(event:FormEvent){event.preventDefault();setError('');try{const response=await fetch(API+'/projects',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(form)});const json=await response.json();if(!response.ok)throw new Error(json.message||t('submitError'));setSent(true)}catch(reason){setError(reason instanceof Error?reason.message:t('submitError'))}}
+  return <PageShell className="contact-page"><PageIntro eyebrow={t('contactEyebrow')} title={<>{t('letsMake')}<br/><em>{t('somethingMatter')}</em></>} description={t('contactDesc')}/>{sent?<p className="success-message">{t('thanks')}</p>:<form onSubmit={submit}><div className="fields"><input required placeholder={t('name')} value={form.name} onChange={e=>setForm({...form,name:e.target.value})}/><input required type="email" placeholder={t('email')} value={form.email} onChange={e=>setForm({...form,email:e.target.value})}/><input placeholder={t('company')} value={form.company} onChange={e=>setForm({...form,company:e.target.value})}/><input placeholder={t('service')} value={form.service} onChange={e=>setForm({...form,service:e.target.value})}/></div><textarea required placeholder={t('message')} value={form.message} onChange={e=>setForm({...form,message:e.target.value})}/>{error&&<p className="error">{error}</p>}<button className="cta" type="submit">{t('send')} <ArrowUpRight size={17}/></button></form>}</PageShell>;
 }
-
 function WebsiteRoutes() {
-  const data = useContent();
-  return <Routes>
-    <Route path="/" element={<HomePage data={data} />} />
-    <Route path="/about" element={<AboutPage data={data} />} />
-    <Route path="/portfolio" element={<PortfolioPage data={data} />} />
-    <Route path="/services" element={<ServicesPage />} />
-    <Route path="/clients" element={<ClientsPage data={data} />} />
-    <Route path="/contact" element={<ContactPage />} />
-    <Route path="*" element={<HomePage data={data} />} />
-  </Routes>;
+  const data=useContent();
+  return <Routes><Route path="/" element={<HomePage data={data}/>}/><Route path="/about" element={<AboutPage data={data}/>}/><Route path="/portfolio" element={<PortfolioPage data={data}/>}/><Route path="/services" element={<ServicesPage/>}/><Route path="/clients" element={<ClientsPage data={data}/>}/><Route path="/contact" element={<ContactPage/>}/><Route path="*" element={<HomePage data={data}/>}/></Routes>;
 }
-
-export default function App() {
-  return <BrowserRouter><WebsiteRoutes /></BrowserRouter>;
-}
+export default function App(){return <PreferencesProvider><BrowserRouter><WebsiteRoutes/></BrowserRouter></PreferencesProvider>;}
