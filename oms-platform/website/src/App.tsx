@@ -76,7 +76,21 @@ function HomePage({ data }: { data: Content }) {
 }
 
 function AboutPage({ data }: { data: Content }) {
-  return <PageShell><PageIntro eyebrow="A DIFFERENT KIND OF AGENCY" title={data.about?.title || <>We make brands <em>impossible</em> to ignore.</>} description={data.about?.description || 'Strategy meets imagination. We bring clarity to your message and character to every touchpoint — creating work that feels as good as it performs.'} /><section className="editorial-block"><h2>Strategy meets imagination.</h2><p>We connect clear thinking with creative execution to help businesses communicate with confidence, build meaningful relationships and move forward.</p><Link className="cta" to="/services">EXPLORE OUR SERVICES <ArrowUpRight size={17} /></Link></section></PageShell>;
+  return <PageShell><PageIntro eyebrow="A DIFFERENT KIND OF AGENCY" title={data.about?.title || <>We make brands <em>impossible</em> to ignore.</>} description={data.about?.description || 'Strategy meets imagination. We bring clarity to your message and character to every touchpoint — creating work that feels as good as it performs.'} />
+    <section className="about-statements">
+      <article className="statement-card mission-card">
+        <span className="eyebrow">01 / MISSION</span>
+        <h2>Our <em>Mission</em></h2>
+        <p>Our Awareness and Our Commitment to your business is our every day's Focus to prove it and we will forever be here to Support with a Supreme Quality as well as an Affordable Cost. We are guiding our clients in maintaining the balance between expression of design and business solutions.</p>
+      </article>
+      <article className="statement-card vision-card">
+        <span className="eyebrow">02 / VISION</span>
+        <h2>Our <em>Vision</em></h2>
+        <p>Our Vision is to deliver results-oriented marketing programs and brand activation campaigns that enhance our clients' awareness, leverage their sales, and support their growth. We're Passionate about what we do as well as our Seriousness about our successful future. Our ambitious experts never fear to take small risks and believe in the provision of highest quality services</p>
+      </article>
+    </section>
+    <section className="editorial-block"><h2>Strategy meets imagination.</h2><p>We connect clear thinking with creative execution to help businesses communicate with confidence, build meaningful relationships and move forward.</p><Link className="cta" to="/services">EXPLORE OUR SERVICES <ArrowUpRight size={17} /></Link></section>
+  </PageShell>;
 }
 
 function PortfolioPage({ data }: { data: Content }) {
