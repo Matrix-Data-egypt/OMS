@@ -1,0 +1,68 @@
+name: OMS Platform CI
+on:
+  push:
+    branches: [feature/oms-platform-split]
+    paths:
+      - "oms-platform/**"
+      - ".github/workflows/oms-platform-ci.yml"
+  pull_request:
+    paths:
+      - "oms-platform/**"
+      - ".github/workflows/oms-platform-ci.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  website:
+    name: Build public website
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: oms-platform/website
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: oms-platform/website/package.json
+      - run: npm install
+      - run: npm run build
+
+  cms:
+    name: Build CMS
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: oms-platform/cms
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: oms-platform/cms/package.json
+      - run: npm install
+      - run: npm run build
+
+  api:
+    name: Validate API and Prisma schema
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: oms-platform/api
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: oms-platform/api/package.json
+      - run: npm install
+      - run: npx prisma validate
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/oms_ci
+      - run: node --check src/server.js
+      - run: node --check src/seed-admin.js
