@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
 import { BrowserRouter, Link, NavLink, Route, Routes } from 'react-router-dom';
-import { ArrowUpRight, ArrowDownRight, Menu, Moon, Sun, X } from 'lucide-react';
+import { ArrowUpRight, ArrowDownRight, Menu, Moon, Sun, X, Linkedin, Youtube, Instagram, Facebook } from 'lucide-react';
 
 const API = (import.meta.env.VITE_API_URL || 'http://localhost:5000/api/v1').replace(/\/$/, '');
 type Language = 'en' | 'ar';
@@ -74,8 +74,19 @@ function Header() {
   </header>;
 }
 function Footer() {
-  const { t, theme } = usePrefs();
-  return <footer><Link className="logo" to="/" aria-label="OMS Marketing"><img className="brand-logo footer-brand-logo" src={theme === 'dark' ? '/brand/oms-logo-dark.svg' : '/brand/oms-logo-light.svg'} alt="OMS Marketing" /></Link><p>{t('footer')}</p><small>{t('rights')}</small></footer>;
+  const { t, theme, language } = usePrefs();
+  const socialLabel = language === 'ar' ? 'تابعنا على منصات التواصل الاجتماعي' : 'Follow us on social media';
+  const socials = [
+    { name: 'LinkedIn', href: 'https://www.linkedin.com/in/oms-advertising-agency-911b5322b/', Icon: Linkedin },
+    { name: 'YouTube', href: 'https://www.youtube.com/@omsadvertising7172', Icon: Youtube },
+    { name: 'Instagram', href: 'https://www.instagram.com/oms_advertising/', Icon: Instagram },
+    { name: 'Facebook', href: 'https://www.facebook.com/omsadvertisingagency', Icon: Facebook },
+  ];
+  return <footer className="site-footer">
+    <div className="footer-brand"><Link className="logo" to="/" aria-label="OMS Marketing"><img className="brand-logo footer-brand-logo" src={theme === 'dark' ? '/brand/oms-logo-dark.svg' : '/brand/oms-logo-light.svg'} alt="OMS Marketing" /></Link><p>{t('footer')}</p></div>
+    <div className="footer-social"><span className="eyebrow">{socialLabel}</span><div className="social-links">{socials.map(({ name, href, Icon }) => <a key={name} href={href} target="_blank" rel="noopener noreferrer" aria-label={name} title={name}><Icon size={19} strokeWidth={1.8}/><span>{name}</span></a>)}</div></div>
+    <small className="footer-rights">{t('rights')}</small>
+  </footer>;
 }
 function PageShell({ children, className = '' }: { children: ReactNode; className?: string }) { return <><Header/><main className={'inner-page ' + className}>{children}</main><Footer/></>; }
 function PageIntro({ eyebrow, title, description }: { eyebrow: string; title: ReactNode; description?: string }) { return <div className="page-intro"><span className="eyebrow">{eyebrow}</span><h1>{title}</h1>{description && <p>{description}</p>}</div>; }
