@@ -62,7 +62,7 @@ function Header() {
   const { language, setLanguage, theme, setTheme, t } = usePrefs();
   const close = () => setMenuOpen(false);
   return <header>
-    <Link className="logo" to="/" onClick={close}>OMS<span>.</span></Link>
+    <Link className="logo" to="/" onClick={close} aria-label="OMS Marketing"><img className="brand-logo" src={theme === 'dark' ? '/brand/oms-logo-dark.svg' : '/brand/oms-logo-light.svg'} alt="OMS Marketing" /></Link>
     <button className="menu" aria-label="Toggle navigation" onClick={() => setMenuOpen(!menuOpen)}>{menuOpen ? <X/> : <Menu/>}</button>
     <nav className={menuOpen ? 'open' : ''}>
       <NavLink to="/" onClick={close}>{t('home')}</NavLink><NavLink to="/about" onClick={close}>{t('about')}</NavLink><NavLink to="/portfolio" onClick={close}>{t('portfolio')}</NavLink><NavLink to="/services" onClick={close}>{t('services')}</NavLink><NavLink to="/clients" onClick={close}>{t('clients')}</NavLink><Link className="cta" to="/contact" onClick={close}>{t('start')} ↗</Link>
@@ -74,8 +74,8 @@ function Header() {
   </header>;
 }
 function Footer() {
-  const { t } = usePrefs();
-  return <footer><Link className="logo" to="/">OMS<span>.</span></Link><p>{t('footer')}</p><small>{t('rights')}</small></footer>;
+  const { t, theme } = usePrefs();
+  return <footer><Link className="logo" to="/" aria-label="OMS Marketing"><img className="brand-logo footer-brand-logo" src={theme === 'dark' ? '/brand/oms-logo-dark.svg' : '/brand/oms-logo-light.svg'} alt="OMS Marketing" /></Link><p>{t('footer')}</p><small>{t('rights')}</small></footer>;
 }
 function PageShell({ children, className = '' }: { children: ReactNode; className?: string }) { return <><Header/><main className={'inner-page ' + className}>{children}</main><Footer/></>; }
 function PageIntro({ eyebrow, title, description }: { eyebrow: string; title: ReactNode; description?: string }) { return <div className="page-intro"><span className="eyebrow">{eyebrow}</span><h1>{title}</h1>{description && <p>{description}</p>}</div>; }
