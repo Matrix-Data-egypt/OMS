@@ -7,11 +7,15 @@ import helmet from 'helmet';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import multer from 'multer';
+import { mkdir, writeFile } from 'node:fs/promises';
+import path from 'node:path';
+import { randomUUID } from 'node:crypto';
 import { createClient } from '@supabase/supabase-js';
 import { PrismaClient } from '@prisma/client';
 import { z } from 'zod';
 
 const app = express();
+const localUploadsDir = path.join(process.cwd(), 'uploads');
 const db = new PrismaClient();
 const port = Number(process.env.PORT || 5000);
 const secret = process.env.JWT_SECRET;
@@ -23,6 +27,7 @@ app.use(cors({ origin(origin, callback) {
   return callback(new Error('Origin not allowed by CORS'));
 }, credentials: true }));
 app.use(express.json({ limit: '2mb' }));
+app.use('/uploads', express.static(localUploadsDir, { fallthrough: true, maxAge: '7d' }));
 
 function requireAdmin(req, res, next) {
   try {
@@ -97,15 +102,21 @@ router.patch('/projects/:id/status', requireAdmin, async (req, res) => {
 });
 
 router.post('/media/upload', requireAdmin, upload.single('file'), async (req, res) => {
-  if (!storage) return res.status(503).json({ message: 'Storage is not configured on the API' });
   if (!req.file) return res.status(400).json({ message: 'Choose a file' });
-  const bucket = process.env.SUPABASE_STORAGE_BUCKET || 'oms-media';
-  const safeName = req.file.originalname.replace(/[^a-zA-Z0-9._-]/g, '-');
-  const path = Date.now() + '-' + safeName;
-  const { error } = await storage.from(bucket).upload(path, req.file.buffer, { contentType: req.file.mimetype, upsert: false });
-  if (error) return res.status(500).json({ message: error.message });
-  const { data } = storage.from(bucket).getPublicUrl(path);
-  return res.status(201).json({ url: data.publicUrl, name: req.file.originalname, mimeType: req.file.mimetype, size: req.file.size });
+  if (storage) {
+    const bucket = process.env.SUPABASE_STORAGE_BUCKET || 'oms-media';
+    const safeName = req.file.originalname.replace(/[^a-zA-Z0-9._-]/g, '-');
+    const objectPath = Date.now() + '-' + safeName;
+    const { error } = await storage.from(bucket).upload(objectPath, req.file.buffer, { contentType: req.file.mimetype, upsert: false });
+    if (error) return res.status(500).json({ message: error.message });
+    const { data } = storage.from(bucket).getPublicUrl(objectPath);
+    return res.status(201).json({ url: data.publicUrl, name: req.file.originalname, mimeType: req.file.mimetype, size: req.file.size, storage: 'supabase' });
+  }
+  await mkdir(localUploadsDir, { recursive: true });
+  const extension = path.extname(req.file.originalname).toLowerCase().replace(/[^.a-z0-9]/g, '');
+  const filename = randomUUID() + extension;
+  await writeFile(path.join(localUploadsDir, filename), req.file.buffer);
+  return res.status(201).json({ url: 'http://localhost:' + port + '/uploads/' + filename, name: req.file.originalname, mimeType: req.file.mimetype, size: req.file.size, storage: 'local' });
 });
 
 app.use('/api/v1', router);
