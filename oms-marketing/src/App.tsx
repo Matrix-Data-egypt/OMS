@@ -5,11 +5,7 @@ import { ArrowDownRight, ArrowRight, ArrowUpRight, Menu, X, Instagram, Linkedin,
 type Work = { id:string; title:string; category:string; kind:'video'|'image'; mediaUrl:string; coverUrl:string; description:string; featured:boolean };
 type Service = { id:string; title:string; description:string; number:string };
 type Client = { id:string; name:string; logoUrl:string };
-const initialWork:Work[]=[
- {id:'w1',title:'The New Perspective',category:'Brand Campaign',kind:'video',mediaUrl:'',coverUrl:'https://images.unsplash.com/photo-1531058020387-3be344556be6?auto=format&fit=crop&w=1200&q=85',description:'A visual language built to make a statement.',featured:true},
- {id:'w2',title:'Culture in Motion',category:'Creative Direction',kind:'image',mediaUrl:'',coverUrl:'https://images.unsplash.com/photo-1531058020387-3be344556be6?auto=format&fit=crop&w=1000&q=85',description:'A campaign shaped around movement and culture.',featured:true},
- {id:'w3',title:'Beyond the Frame',category:'Production',kind:'video',mediaUrl:'',coverUrl:'https://images.unsplash.com/photo-1485846234645-a62644f84728?auto=format&fit=crop&w=1200&q=85',description:'A cinematic approach to a modern story.',featured:true}
-];
+const initialWork:Work[]=[];
 const initialServices:Service[]=[
  {id:'s1',number:'01',title:'Brand Strategy',description:'We find the sharpest version of your story, then build a brand people remember.'},
  {id:'s2',number:'02',title:'Creative & Design',description:'Distinctive identities and visual systems made to stand apart.'},
