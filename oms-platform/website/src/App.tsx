@@ -1,4 +1,5 @@
-import {useEffect,useState} from 'react';\nimport type {FormEvent} from 'react';
+import {useEffect,useState} from 'react';
+import type {FormEvent} from 'react';
 import{ArrowUpRight,ArrowDownRight,Menu,X}from'lucide-react';
 const API=(import.meta.env.VITE_API_URL||'http://localhost:5000/api/v1').replace(/\/$/,'');
 type Content={home?:any;about?:any;portfolio?:any;services?:any;clients?:any};
