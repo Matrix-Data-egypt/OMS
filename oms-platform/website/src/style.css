@@ -90,3 +90,118 @@ nav a.active{color:#fff}
  .category-heading{margin-bottom:35px}
  .service-details{padding-top:80px;padding-bottom:80px}
 }
+
+/* OMS bilingual controls and accessible theme tokens */
+html { scroll-padding-top: 90px; }
+body { transition: background-color .25s ease, color .25s ease; }
+header { position: absolute; align-items: center; gap: 24px; }
+header nav { margin-inline-start: auto; }
+.site-controls { display:flex; align-items:center; gap:9px; flex-shrink:0; }
+.icon-control,.language-control { width:38px;height:38px;display:grid;place-items:center;border:1px solid #ffffff35;background:transparent;color:inherit;cursor:pointer;border-radius:50%;font:600 12px 'DM Sans',sans-serif; }
+.language-control { width:auto;min-width:42px;padding:0 10px;border-radius:22px; }
+.site-controls button:hover { border-color:#ed292d;color:#ed292d; }
+nav a.active { color:inherit; }
+.home-service-preview { margin-top:38px; }
+.home-service-preview .service { grid-template-columns:35px 1fr 1fr; }
+.home-service-preview .service span { color:#ed292d;font-size:18px; }
+.about-reasons { padding:105px 8vw;background:#f4f2ee;color:#111; }
+.about-section-heading { display:flex;justify-content:space-between;align-items:end;gap:30px;margin-bottom:48px; }
+.about-section-heading h2 { max-width:560px;font:600 clamp(40px,5vw,66px)/1 'Space Grotesk';letter-spacing:-.06em;margin:0; }
+.reason-grid { display:grid;grid-template-columns:repeat(5,1fr);gap:1px;background:#d7d2cb;border:1px solid #d7d2cb; }
+.reason-card { min-height:205px;padding:25px;background:#eeece8; }
+.reason-card>span,.about-service-list span { color:#ed292d;font-size:11px;font-weight:700; }
+.reason-card h3 { font:600 22px/1.15 'Space Grotesk';margin:40px 0 10px; }
+.reason-card p { color:#666;font-size:13px;line-height:1.65; }
+.about-services { padding:105px 8vw;background:#111;color:#f4f1ed;display:grid;grid-template-columns:.85fr 1.15fr;gap:8vw; }
+.about-services h2 { font:600 clamp(44px,6vw,78px)/.98 'Space Grotesk';letter-spacing:-.06em; }
+.about-service-list>div { display:flex;align-items:center;gap:22px;border-bottom:1px solid #ffffff30;padding:17px 0; }
+.about-service-list h3 { font:500 clamp(18px,2vw,25px) 'Space Grotesk';margin:0; }
+html[dir="rtl"] body { font-family:'Noto Sans Arabic','DM Sans',sans-serif; }
+html[dir="rtl"] .logo,html[dir="rtl"] h1,html[dir="rtl"] h2,html[dir="rtl"] h3,html[dir="rtl"] .eyebrow { letter-spacing:normal; }
+html[dir="rtl"] .hero h1,html[dir="rtl"] .page-intro h1 { line-height:1.25;letter-spacing:0; }
+html[dir="rtl"] .hero-bottom a,html[dir="rtl"] .cta { flex-direction:row-reverse; }
+html[dir="rtl"] .hero-bottom { text-align:right; }
+html[dir="rtl"] .about-section-heading,html[dir="rtl"] .about-services { text-align:right; }
+html[dir="rtl"] .reason-card,html[dir="rtl"] .statement-card,html[dir="rtl"] .service-detail-card { text-align:right; }
+html[dir="rtl"] .service,html[dir="rtl"] .home-service-preview .service { text-align:right; }
+html[dir="rtl"] .service-list-item,html[dir="rtl"] .about-service-list>div { flex-direction:row-reverse; }
+html[dir="rtl"] .fields { direction:rtl; }
+html[dir="rtl"] .contact-page form { text-align:right; }
+html[dir="rtl"] footer { direction:rtl; }
+html[dir="rtl"] nav { direction:rtl; }
+html[dir="rtl"] .site-controls { direction:ltr; }
+html[dir="rtl"] .eyebrow { letter-spacing:0; }
+html[data-theme="light"] body { background:#f4f2ee;color:#171717; }
+html[data-theme="light"] header { background:#f4f2eeeb;border-bottom-color:#17171718;color:#171717; }
+html[data-theme="light"] header nav { color:#4b4b4b; }
+html[data-theme="light"] nav a.active { color:#ed292d; }
+html[data-theme="light"] .menu { color:#171717; }
+html[data-theme="light"] .icon-control,html[data-theme="light"] .language-control { border-color:#17171735;color:#171717; }
+html[data-theme="light"] .hero { background:radial-gradient(ellipse at 75% 55%,#f5dedd,#f4f2ee 68%);color:#171717; }
+html[data-theme="light"] .hero-bottom p,html[data-theme="light"] .hero-bottom a { color:#555; }
+html[data-theme="light"] .orb { border-color:#ed292d;box-shadow:0 0 100px #ed292d20,inset 0 0 90px #ed292d12; }
+html[data-theme="light"] .home-preview,html[data-theme="light"] .about-reasons,html[data-theme="light"] .about { background:#f4f2ee;color:#171717; }
+html[data-theme="light"] .home-preview .service { border-color:#d4d0ca; }
+html[data-theme="light"] .home-preview .service p { color:#666; }
+html[data-theme="light"] .dark-page { background:#f4f2ee;color:#171717; }
+html[data-theme="light"] .dark-page .page-intro { background:radial-gradient(ellipse at 85% 40%,#f5dedd,#f4f2ee 65%); }
+html[data-theme="light"] .dark-page .page-intro p { color:#666; }
+html[data-theme="light"] .traditional-category,html[data-theme="light"] .about-services,html[data-theme="light"] .editorial-block { background:#e8e5df;color:#171717; }
+html[data-theme="light"] .traditional-category .service-list-item,html[data-theme="light"] .about-service-list>div { border-color:#c9c4bc; }
+html[data-theme="light"] .traditional-category .eyebrow,html[data-theme="light"] .about-services .eyebrow { color:#666; }
+html[data-theme="light"] .traditional-category .category-heading h2 em { color:#ed292d; }
+html[data-theme="light"] .about-services .about-service-list h3 { color:#171717; }
+html[data-theme="light"] .editorial-block p { color:#555; }
+html[data-theme="light"] .service-details { background:#f4f2ee;color:#171717; }
+html[data-theme="light"] .service-detail-card { background:#ebe8e2; }
+html[data-theme="light"] .service-detail-card p { color:#555; }
+html[data-theme="light"] .page-intro { background:radial-gradient(ellipse at 85% 40%,#f5dedd,#f4f2ee 58%); }
+html[data-theme="light"] .page-intro p { color:#555; }
+html[data-theme="light"] .content-section { background:#f4f2ee;color:#171717; }
+html[data-theme="light"] .content-section .grid article { color:#171717; }
+html[data-theme="light"] .content-section .grid article p { color:#555; }
+html[data-theme="light"] .clients { background:#e8e5df;color:#171717; }
+html[data-theme="light"] footer { background:#e8e5df;color:#666; }
+html[data-theme="light"] footer p { color:#333; }
+html[data-theme="light"] .inner-page .logos div { color:#171717; }
+html[data-theme="light"] .inner-page .muted { color:#666; }
+html[data-theme="light"] .contact-page { background:#ed292d;color:#fff; }
+html[data-theme="light"] .contact-page .page-intro { background:transparent; }
+html[data-theme="light"] .home-contact,html[data-theme="light"] .services-contact,html[data-theme="light"] .digital-category { background:#ed292d;color:#fff; }
+html[data-theme="light"] .home-contact h2 em,html[data-theme="light"] .services-contact h2 em,html[data-theme="light"] .digital-category .category-heading h2 em { color:#171717; }
+html[data-theme="light"] .about-statements { background:#d5d1cb; }
+@media(max-width:1050px) {
+  header { gap:12px; }
+  header nav { gap:17px; }
+  .site-controls { gap:6px; }
+  .icon-control,.language-control { width:34px;height:34px; }
+  .language-control { width:auto;min-width:40px; }
+}
+@media(max-width:800px) {
+  header { padding:0 7vw; }
+  header nav { margin:0; }
+  .site-controls { margin-inline-start:auto; }
+  .about-section-heading { display:block; }
+  .about-section-heading h2 { margin-top:25px; }
+  .reason-grid { grid-template-columns:1fr 1fr; }
+  .about-services { grid-template-columns:1fr;gap:25px; }
+  .home-service-preview .service { grid-template-columns:30px 1fr; }
+  .home-service-preview .service p { grid-column:2; }
+  html[dir="rtl"] nav { right:0;left:0; }
+}
+@media(max-width:700px) {
+  header { gap:8px; }
+  header .logo { font-size:30px; }
+  .site-controls { gap:5px; }
+  .icon-control,.language-control { width:32px;height:32px;min-width:32px;padding:0;font-size:10px; }
+  header nav { top:70px;left:0;right:0;padding:25px 8vw;background:#080808; }
+  html[data-theme="light"] header nav { background:#f4f2ee; }
+  html[dir="rtl"] header nav { left:0;right:0; }
+  .reason-grid { grid-template-columns:1fr; }
+  .reason-card { min-height:140px; }
+  .reason-card h3 { margin:25px 0 8px; }
+  .about-reasons,.about-services { padding:75px 7vw; }
+  .about-section-heading h2 { font-size:42px; }
+  .home-service-preview .service { grid-template-columns:25px 1fr; }
+  html[dir="rtl"] .hero-bottom { align-items:flex-start; }
+}
